@@ -11,6 +11,15 @@ There are several things we require from **all developers** for the moment.
 3. Please study our [**security guidelines**](https://core.telegram.org/mtproto/security_guidelines) and take good care of your users' data and privacy.
 4. Please remember to publish **your** code too in order to comply with the licences.
 
+## This checkout's lowercase UI modification
+
+The generated localization-string accessors lowercase localized UI text, including formatted notification strings.
+Inserted content such as chat messages and user-provided names is preserved. The generated accessor is shared by the
+built-in and downloaded UI translations.
+
+An iOS IPA cannot be compiled on Windows: this project requires macOS, Xcode, and Apple's iOS build tools. Windows can
+be used to transfer and sideload an already-built, correctly signed IPA; use a Mac (local or hosted) for the build.
+
 # Quick Compilation Guide
 
 ## Get the Code
