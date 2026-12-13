@@ -1,7 +1,7 @@
 {
-	"bundle_id": "org.{! a random string !}.Telegram",
-	"api_id": "{! get one at https://my.telegram.org/apps !}",
-	"api_hash": "{! get one at https://my.telegram.org/apps !}",
+	"bundle_id": "org.isotelega.client",
+	"api_id": "38742815",
+	"api_hash": "4a4553bbf0a7316eacd61d52fc92f374",
 	"team_id": "{! check README.md !}",
 	"is_internal_build": "true",
 	"is_appstore_build": "false",
