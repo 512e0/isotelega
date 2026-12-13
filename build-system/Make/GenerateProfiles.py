@@ -7,7 +7,7 @@ import plistlib
 import argparse
 import subprocess
 import base64
-from datetime import datetime, timedelta
+from datetime import datetime, timedelta, timezone
 
 from BuildEnvironment import run_executable_with_output, check_run_system
 
@@ -106,7 +106,7 @@ def process_provisioning_profile(source, destination, certificate_data, signing_
         # Extend their dates before re-signing with the repository's self-signed build certificate;
         # the resulting IPA must be re-signed with the user's own Apple ID before installation.
         profile = plistlib.loads(parsed_plist.encode('utf-8'))
-        now = datetime.utcnow().replace(microsecond=0)
+        now = datetime.now(timezone.utc).replace(tzinfo=None, microsecond=0)
         profile['CreationDate'] = now
         profile['ExpirationDate'] = now + timedelta(days=expiration_days)
         with open(parsed_plist_file, 'wb') as file:
