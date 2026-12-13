@@ -1,4 +1,4 @@
-#!/bin/pyton3
+#!/usr/bin/env python3
 
 # Based on https://github.com/chrisballinger/python-localizable
 
