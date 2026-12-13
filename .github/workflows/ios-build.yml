@@ -1,6 +1,16 @@
 name: iOS IPA build
 
 on:
+  push:
+    branches: [ master ]
+    paths:
+      - '.github/workflows/ios-build.yml'
+      - 'build-system/Make/Make.py'
+      - 'GenerateStrings.py'
+      - 'Telegram/**'
+      - 'build-system/**'
+      - 'versions.json'
+      - 'MODULE.bazel*'
   workflow_dispatch:
 
 permissions:
