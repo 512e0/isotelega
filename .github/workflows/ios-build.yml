@@ -1,0 +1,77 @@
+name: iOS IPA build
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    # Use the macOS/Xcode versions declared by this checkout.
+    # GitHub-hosted runner labels may not yet provide Xcode 27.1, so inspect
+    # available images before changing this pin.
+    runs-on: macos-15
+    timeout-minutes: 360
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+        with:
+          submodules: recursive
+
+      - name: Show runner tools
+        run: |
+          sw_vers
+          xcodebuild -version
+          python3 --version
+
+      - name: Check expected Xcode version
+        run: |
+          expected="$(python3 -c 'import json; print(json.load(open("versions.json"))["xcode"])')"
+          actual="$(xcodebuild -version | awk '/Xcode/ {print $2}')"
+          echo "Expected Xcode: $expected"
+          echo "Actual Xcode: $actual"
+          if [ "$expected" != "$actual" ]; then
+            echo "::error::This GitHub runner does not provide the Xcode version required by this checkout. Update the runner image or use a compatible hosted Mac."
+            exit 1
+          fi
+
+      - name: Create private build configuration
+        env:
+          TELEGRAM_API_ID: ${{ secrets.TELEGRAM_API_ID }}
+          TELEGRAM_API_HASH: ${{ secrets.TELEGRAM_API_HASH }}
+        run: |
+          test -n "$TELEGRAM_API_ID" || { echo "::error::Missing TELEGRAM_API_ID secret"; exit 1; }
+          test -n "$TELEGRAM_API_HASH" || { echo "::error::Missing TELEGRAM_API_HASH secret"; exit 1; }
+          python3 - <<'PY'
+          import json, os
+          path = "build-system/template_minimal_development_configuration.json"
+          with open(path, encoding="utf-8") as f:
+              config = json.load(f)
+          config["api_id"] = os.environ["TELEGRAM_API_ID"]
+          config["api_hash"] = os.environ["TELEGRAM_API_HASH"]
+          config["team_id"] = "0000000000"
+          config["is_internal_build"] = "true"
+          config["is_appstore_build"] = "false"
+          with open("build-configuration.json", "w", encoding="utf-8") as f:
+              json.dump(config, f, indent=2)
+          PY
+
+      - name: Build unsigned device IPA
+        run: |
+          python3 build-system/Make/Make.py \
+            --cacheDir="$RUNNER_TEMP/telegram-bazel-cache" \
+            build \
+            --configurationPath=build-configuration.json \
+            --codesigningInformationPath=build-system/fake-codesigning \
+            --buildNumber=100001 \
+            --configuration=release_arm64 \
+            --outputBuildArtifactsPath=build-artifacts
+
+      - name: Upload IPA
+        uses: actions/upload-artifact@v4
+        with:
+          name: isotelega-unsigned-ipa
+          path: build-artifacts/Telegram.ipa
+          if-no-files-found: error
+          retention-days: 3
