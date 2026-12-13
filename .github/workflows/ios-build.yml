@@ -69,14 +69,32 @@ jobs:
               json.dump(config, f, indent=2)
           PY
 
+      - name: Prepare temporary fake provisioning profiles
+        run: |
+          mkdir -p build-system/generated-fake-codesigning/profiles
+          python3 - <<'PY'
+          import sys
+          sys.path.insert(0, "build-system/Make")
+          from GenerateProfiles import generate_provisioning_profiles
+
+          generate_provisioning_profiles(
+              source_path="build-system/fake-codesigning/profiles",
+              destination_path="build-system/generated-fake-codesigning/profiles",
+              certs_path="build-system/fake-codesigning/certs",
+              expiration_days=90,
+          )
+          PY
+
+      - name: Import temporary build certificate
+        run: python3 build-system/Make/ImportCertificates.py --path build-system/fake-codesigning/certs
+
       - name: Build device IPA
         run: |
           python3 build-system/Make/Make.py \
             --cacheDir="$RUNNER_TEMP/telegram-bazel-cache" \
             build \
             --configurationPath=build-configuration.json \
-            --codesigningInformationPath=build-system/fake-codesigning \
-            --disableProvisioningProfiles \
+            --codesigningInformationPath=build-system/generated-fake-codesigning \
             --disableExtensions \
             --buildNumber=100001 \
             --configuration=release_arm64 \
