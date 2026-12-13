@@ -637,6 +637,8 @@ def build(bazel, arguments):
 
     if arguments.lock:
         bazel_command_line.set_lock(True)
+    if arguments.disableProvisioningProfiles:
+        bazel_command_line.set_disable_provisioning_profiles()
 
     if arguments.cacheDir is not None:
         bazel_command_line.add_cache_dir(arguments.cacheDir)
@@ -1094,6 +1096,12 @@ if __name__ == '__main__':
         metavar='number'
     )
     add_project_and_build_common_arguments(buildParser)
+    buildParser.add_argument(
+        '--disableProvisioningProfiles',
+        action='store_true',
+        default=False,
+        help='Build an unsigned device IPA without embedding provisioning profiles. Re-sign it with a valid profile before installing.'
+    )
     buildParser.add_argument(
         '--configuration',
         choices=[
