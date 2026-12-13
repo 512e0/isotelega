@@ -7,6 +7,7 @@ import plistlib
 import argparse
 import subprocess
 import base64
+from datetime import datetime, timedelta, timezone
 
 from BuildEnvironment import run_executable_with_output, check_run_system
 
@@ -97,11 +98,22 @@ def get_certificate_base64_from_p12(p12_path, p12_password=''):
     return base64.b64encode(cert_der).decode('utf-8')
 
 
-def process_provisioning_profile(source, destination, certificate_data, signing_identity, keychain_name):
+def process_provisioning_profile(source, destination, certificate_data, signing_identity, keychain_name, expiration_days=None):
     parsed_plist = run_executable_with_output('security', arguments=['cms', '-D', '-i', source], check_result=True)
     parsed_plist_file = tempfile.mktemp()
-    with open(parsed_plist_file, 'w+') as file:
-        file.write(parsed_plist)
+    if expiration_days is not None:
+        # These repository profiles are local build placeholders, not Apple-issued profiles.
+        # Extend their dates before re-signing with the repository's self-signed build certificate;
+        # the resulting IPA must be re-signed with the user's own Apple ID before installation.
+        profile = plistlib.loads(parsed_plist.encode('utf-8'))
+        now = datetime.now(timezone.utc).replace(tzinfo=None, microsecond=0)
+        profile['CreationDate'] = now
+        profile['ExpirationDate'] = now + timedelta(days=expiration_days)
+        with open(parsed_plist_file, 'wb') as file:
+            plistlib.dump(profile, file, fmt=plistlib.FMT_XML, sort_keys=False)
+    else:
+        with open(parsed_plist_file, 'w+') as file:
+            file.write(parsed_plist)
 
     # Remove all existing developer certificates
     while True:
@@ -126,7 +138,7 @@ def process_provisioning_profile(source, destination, certificate_data, signing_
     os.unlink(parsed_plist_file)
 
 
-def generate_provisioning_profiles(source_path, destination_path, certs_path):
+def generate_provisioning_profiles(source_path, destination_path, certs_path, expiration_days=None):
     p12_path = os.path.join(certs_path, 'SelfSigned.p12')
 
     if not os.path.exists(p12_path):
@@ -160,7 +172,8 @@ def generate_provisioning_profiles(source_path, destination_path, certs_path):
                     destination=os.path.join(destination_path, file_name),
                     certificate_data=certificate_data,
                     signing_identity=signing_identity,
-                    keychain_name=keychain_name
+                    keychain_name=keychain_name,
+                    expiration_days=expiration_days
                 )
         print('Done. Generated {} profiles.'.format(
             len([f for f in os.listdir(destination_path) if f.endswith('.mobileprovision')])
