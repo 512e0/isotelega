@@ -66,6 +66,7 @@ jobs:
             build \
             --configurationPath=build-configuration.json \
             --codesigningInformationPath=build-system/fake-codesigning \
+            --disableProvisioningProfiles \
             --buildNumber=100001 \
             --configuration=release_arm64 \
             --outputBuildArtifactsPath=build-artifacts
