@@ -31,7 +31,10 @@ grant wallet-key access.
 ## Persistent storage and process configuration
 
 All new Keychain records are generic-password items with synchronization
-explicitly disabled. Every query specifies an access group.
+explicitly disabled. Every query specifies an access group. In a standalone
+main-app build without an App Group entitlement, passcode records use the app's
+private keychain group; regular builds and extension builds continue using the
+shared App Group.
 
 | Service / account | Contents | Access group and accessibility |
 | --- | --- | --- |
@@ -52,7 +55,10 @@ The main app supplies `.mainApp`, the App Group, `walletBiometricKeychainService
 and a private-group resolver backed by
 [BuildConfig.keychainAccessGroup](../submodules/BuildConfig/Sources/BuildConfig.m).
 The resolver uses the existing Keychain-derived bundle seed prefix and base app
-bundle ID. Extensions configure `.appExtension` and the same App Group.
+bundle ID. If the main app has no App Group container, it stores its data in its
+own Application Support directory and uses the private keychain group for
+passcode records. This standalone fallback does not share state with extensions;
+extensions configure `.appExtension` and require the shared App Group as before.
 
 Configuration is immutable: repeating the same configuration is allowed and
 retains the first resolver; changing the group, process role, or biometric service

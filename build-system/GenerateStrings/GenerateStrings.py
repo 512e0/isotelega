@@ -399,8 +399,8 @@ static _FormattedString * _Nonnull formatWithArgumentRanges(
     
     for (_FormattedStringRange *range in ranges) {
         if (currentLocation < range.range.location) {
-            [result appendString:[string substringWithRange:
-                NSMakeRange(currentLocation, range.range.location - currentLocation)]];
+            [result appendString:[[string substringWithRange:
+                NSMakeRange(currentLocation, range.range.location - currentLocation)] lowercaseString]];
         }
         NSString *argument = nil;
         if (range.index >= 0 && range.index < arguments.count) {
@@ -415,7 +415,7 @@ static _FormattedString * _Nonnull formatWithArgumentRanges(
     }
     
     if (currentLocation != string.length) {
-        [result appendString:[string substringWithRange:NSMakeRange(currentLocation, string.length - currentLocation)]];
+        [result appendString:[[string substringWithRange:NSMakeRange(currentLocation, string.length - currentLocation)] lowercaseString]];
     }
     
     return [[_FormattedString alloc] initWithString:result ranges:resultingRanges];
@@ -484,7 +484,7 @@ static NSString * _Nonnull getSingle(_PresentationStrings * _Nullable strings, N
             *isFound = true;
         }
     }
-    return result;
+    return [result lowercaseString];
 }
 
 static NSString * _Nonnull getSingleIndirect(_PresentationStrings * _Nonnull strings, uint32_t keyId) {

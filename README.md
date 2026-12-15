@@ -17,6 +17,10 @@ The generated localization-string accessors lowercase localized UI text, includi
 Inserted content such as chat messages and user-provided names is preserved. The generated accessor is shared by the
 built-in and downloaded UI translations.
 
+For sideloaded builds without the `group.<bundle-id>` App Group entitlement, the main app falls back to private
+Application Support storage and its own Keychain group. This allows standalone builds without extensions to finish
+startup; they do not share data with the official Telegram app or app extensions.
+
 An iOS IPA cannot be compiled on Windows: this project requires macOS, Xcode, and Apple's iOS build tools. Windows can
 be used to transfer and sideload an already-built, correctly signed IPA; use a Mac (local or hosted) for the build.
 

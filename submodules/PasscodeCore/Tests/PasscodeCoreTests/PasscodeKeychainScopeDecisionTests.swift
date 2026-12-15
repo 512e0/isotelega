@@ -84,6 +84,19 @@ final class PasscodeKeychainScopeDecisionTests: XCTestCase {
         XCTAssertEqual(self.fake.added, [])
     }
 
+    func testSharedItemsUseThePrivateGroupWhenAppGroupIsUnavailable() throws {
+        let environment = PasscodeEnvironment()
+        try environment.configure(PasscodeConfiguration(appGroupIdentifier: "group.org.telegram.tests", processRole: .mainApp, usePrivateAccessGroupForSharedItems: true), privateAccessGroup: {
+            "6N38VWS5BX.org.telegram.tests"
+        })
+        XCTAssertEqual(try environment.sharedAccessGroup(), "6N38VWS5BX.org.telegram.tests")
+    }
+
+    func testAppExtensionsCannotUseThePrivateGroupFallback() {
+        let environment = PasscodeEnvironment()
+        XCTAssertThrowsError(try environment.configure(PasscodeConfiguration(appGroupIdentifier: "group.org.telegram.tests", processRole: .appExtension, usePrivateAccessGroupForSharedItems: true)))
+    }
+
     func testALockedKeychainStopsBeforeReading() {
         self.addCredentialSet()
         self.fake.unlocked = false
