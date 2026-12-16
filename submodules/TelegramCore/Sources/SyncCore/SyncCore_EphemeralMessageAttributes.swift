@@ -1,7 +1,7 @@
 import Foundation
 import Postbox
 
-public final class EphemeralMessageAttribute: MessageAttribute {
+public final class EphemeralMessageAttribute: IsogramNonRetainableMessageAttribute {
     public let receiverId: Int64
     public let isWelcomeTemplate: Bool
     public let anchorMessageId: MessageId?
@@ -48,7 +48,7 @@ public final class EphemeralMessageAttribute: MessageAttribute {
     }
 }
 
-public final class EphemeralReplacementMessageAttribute: MessageAttribute {
+public final class EphemeralReplacementMessageAttribute: IsogramNonRetainableMessageAttribute {
     public enum State: Int32 {
         case active = 0
         case reverted = 1
@@ -99,7 +99,7 @@ public final class EphemeralReplacementMessageAttribute: MessageAttribute {
     }
 }
 
-public final class EphemeralOutgoingMessageAttribute: MessageAttribute {
+public final class EphemeralOutgoingMessageAttribute: IsogramNonRetainableMessageAttribute {
     public enum State: Int32 {
         case sending = 0
         case failed = 1

@@ -11,11 +11,42 @@ There are several things we require from **all developers** for the moment.
 3. Please study our [**security guidelines**](https://core.telegram.org/mtproto/security_guidelines) and take good care of your users' data and privacy.
 4. Please remember to publish **your** code too in order to comply with the licences.
 
-## This checkout's lowercase UI modification
+## ISOGRAM client modifications
 
-The generated localization-string accessors lowercase localized UI text, including formatted notification strings.
-Inserted content such as chat messages and user-provided names is preserved. The generated accessor is shared by the
-built-in and downloaded UI translations.
+The ISOGRAM settings screen controls lowercase display, message timestamp precision, read-receipt and typing suppression,
+local message snapshots, animated-media safety limits, and optional AI/emergency actions. Lowercasing is
+presentation-only; the stored message text is unchanged. Message timestamps can optionally show seconds or
+milliseconds. Telegram supplies message times to whole-second precision, so the millisecond display uses `.000`
+when no local high-precision timestamp exists.
+
+Ghost mode skips the client's read-history and typing API calls when enabled. Telegram can still infer online presence
+from other network activity; this client cannot guarantee a server-side invisible state. Deleted and edited text is
+snapshotted locally before Postbox mutations in an app-protected Application Support file, capped at 5,000 messages.
+Retained deleted messages stay in the local chat timeline with a `deleted` marker; the long-press menu opens their
+edit/deletion history. The ISOGRAM settings page also includes an inspector, and records are available through
+`IsogramMessageVault.records()`. Local chat hiding is keyed by peer id through
+`IsogramMessageVault.setLocallyHidden(peerId:hidden:)`; incoming text and media are replaced locally without changing
+server history.
+
+Animated sticker rendering rejects unknown or over-limit file sizes and dimensions before downloading/decoding in the
+chat animated-sticker node. The safe fallback is the existing local placeholder. Emergency wipe and AI operations are
+available as explicit APIs: the app must connect the wipe callback to its account logout flow, and AI requests transmit
+the selected text to the configured HTTPS API endpoint only after an explicit action. API keys and emergency-code
+hashes are stored in the iOS Keychain.
+
+The integration boundaries are `SyncCoreReadStateExecutors.swift` (read-history requests),
+`ManagedLocalInputActivities.swift` (typing/upload activity), `Postbox.swift` (retained deletion markers and snapshots),
+`ChatMessageItemImpl.swift` (local chat hiding, including media-only messages), and
+`ChatMessageAnimatedStickerItemNode.swift` (animated media checks before fetch/decode). Lowercase display covers
+generated interface strings, message bodies/captions, peer titles, usernames, bios, replies, and message status/time text.
+A chat action can call `IsogramMessageVault.shared.setLocallyHidden(peerId:hidden:)` to hide or restore a peer locally.
+The long-press menu exposes explicit summarize, translate, and draft-reply AI actions; configure the user's API key with
+`setAPIKey(_:)`. Configure the emergency code with `IsogramEmergencyWipe.setCode(_:)`;
+`wipeLocalData(enteredCode:invalidateSession:)` clears the ISOGRAM vault/settings and awaits the app-provided account
+logout callback.
+
+Lowercase is presentation-only and does not rewrite server data. System-provided notification surfaces and some media
+labels rendered outside these app components are not guaranteed to be normalized.
 
 For sideloaded builds without the `group.<bundle-id>` App Group entitlement, the main app falls back to private
 Application Support storage and its own Keychain group. This allows standalone builds without extensions to finish

@@ -3,6 +3,7 @@ import UIKit
 import AsyncDisplayKit
 import Display
 import TelegramCore
+import TelegramUIPreferences
 import TextFormat
 import UrlEscaping
 import TelegramUniversalVideoContent
@@ -450,6 +451,17 @@ public class ChatMessageTextBubbleContentNode: ChatMessageBubbleContentNode {
                 
                 if incoming && item.associatedData.isSuspiciousPeer, let entities = messageEntities {
                     messageEntities = entities.filter(\.isShownFromSuspiciousPeer)
+                }
+
+                let normalizedMessage = IsogramTextNormalizer.normalize(rawText, entities: messageEntities)
+                rawText = normalizedMessage.text
+                messageEntities = normalizedMessage.entities
+                if incoming && IsogramFeatureGuards.shouldHideIncomingMessages(peerId: item.message.id.peerId.toInt64()) {
+                    rawText = "hidden locally"
+                    messageEntities = nil
+                }
+                if item.message.attributes.contains(where: { $0 is IsogramDeletedMessageAttribute }) {
+                    rawText = rawText.isEmpty ? "deleted" : "\(rawText)\n[deleted]"
                 }
                 
                 var formattedDateUpdatePeriod: Int32?

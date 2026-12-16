@@ -45,9 +45,10 @@ extension PeerInfoScreenNode {
                 bioText = cachedData.about
             }
             
-            guard let bioText, !bioText.isEmpty else {
+            guard let rawBioText = bioText, !rawBioText.isEmpty else {
                 return
             }
+            let bioText = IsogramTextNormalizer.normalize(rawBioText)
             
             let copyAction = { [weak self] in
                 guard let self else {

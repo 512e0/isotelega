@@ -2554,6 +2554,87 @@ func contextMenuForChatPresentationInterfaceState(chatPresentationInterfaceState
                 break
             }
         }
+
+        if messages.count == 1,
+           let history = IsogramFeatureGuards.messageHistoryItem(messageId: message.id),
+           history.isEdited || history.isDeleted {
+            if !actions.isEmpty {
+                actions.append(.separator)
+            }
+            let title = IsogramTextNormalizer.normalize(history.isEdited ? "view edit history" : "view deleted message")
+            actions.append(.action(ContextMenuActionItem(text: title, icon: { theme in
+                return generateTintedImage(image: UIImage(bundleImageName: "Chat/Context Menu/Info"), color: theme.actionSheet.primaryTextColor)
+            }, action: { c, _ in
+                let dateFormatter = DateFormatter()
+                dateFormatter.locale = .current
+                dateFormatter.dateStyle = .short
+                dateFormatter.timeStyle = .medium
+
+                var historyItems: [ContextMenuItem] = []
+                let noAction: ((ContextMenuActionItem.Action) -> Void)? = nil
+                for version in history.editHistory.suffix(20) {
+                    let text = "\(dateFormatter.string(from: version.capturedAt))\n\(version.text)"
+                    historyItems.append(.action(ContextMenuActionItem(text: IsogramTextNormalizer.normalize(text), textLayout: .multiline, icon: { _ in nil }, action: noAction)))
+                }
+                if history.isDeleted {
+                    let deletedAt = history.deletedAt.map { dateFormatter.string(from: $0) } ?? ""
+                    let deletedText = IsogramTextNormalizer.normalize("deleted \(deletedAt)\n\(history.text)")
+                    historyItems.append(.action(ContextMenuActionItem(text: deletedText, textLayout: .multiline, icon: { _ in nil }, action: noAction)))
+                } else {
+                    let currentText = IsogramTextNormalizer.normalize("current\n\(history.text)")
+                    historyItems.append(.action(ContextMenuActionItem(text: currentText, textLayout: .multiline, icon: { _ in nil }, action: noAction)))
+                }
+                c?.pushItems(items: .single(ContextController.Items(content: .list(historyItems))))
+            })))
+        }
+
+        if messages.count == 1,
+           message.adAttribute == nil,
+           !message.text.isEmpty,
+           IsogramSettingsStore.shared.settings.aiActionsEnabled {
+            if !actions.isEmpty {
+                actions.append(.separator)
+            }
+            var aiItems: [ContextMenuItem] = []
+            let availableAIActions: [(String, IsogramAIAction)] = [
+                ("summarize", .summarize),
+                ("translate to english", .translate(language: "English")),
+                ("draft a reply", .draftReply)
+            ]
+            for (title, aiAction) in availableAIActions {
+                aiItems.append(.action(ContextMenuActionItem(text: IsogramTextNormalizer.normalize(title), icon: { theme in
+                    return generateTintedImage(image: UIImage(bundleImageName: "Chat/Context Menu/Translate"), color: theme.actionSheet.primaryTextColor)
+                }, action: { c, _ in
+                    let sourceText = message.text
+                    c?.dismiss(completion: {
+                        Task {
+                            let resultText: String
+                            do {
+                                resultText = try await IsogramAIActions.perform(aiAction, on: sourceText)
+                            } catch {
+                                resultText = "ai action failed: \(error.localizedDescription)"
+                            }
+                            DispatchQueue.main.async {
+                                let presentationData = context.sharedContext.currentPresentationData.with { $0 }
+                                controllerInteraction.presentController(textAlertController(
+                                    context: context,
+                                    title: IsogramTextNormalizer.normalize(title),
+                                    text: IsogramTextNormalizer.normalize(resultText),
+                                    actions: [
+                                        TextAlertAction(type: .genericAction, title: presentationData.strings.Common_OK, action: {})
+                                    ]
+                                ), nil)
+                            }
+                        }
+                    })
+                })))
+            }
+            actions.append(.action(ContextMenuActionItem(text: IsogramTextNormalizer.normalize("ai actions"), icon: { theme in
+                return generateTintedImage(image: UIImage(bundleImageName: "Chat/Context Menu/Translate"), color: theme.actionSheet.primaryTextColor)
+            }, action: { c, _ in
+                c?.pushItems(items: .single(ContextController.Items(content: .list(aiItems))))
+            })))
+        }
         
         return ContextController.Items(content: .list(actions), tip: nil)
     }

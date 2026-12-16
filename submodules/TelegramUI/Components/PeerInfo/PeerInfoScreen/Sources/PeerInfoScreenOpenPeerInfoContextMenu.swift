@@ -52,7 +52,8 @@ extension PeerInfoScreenNode {
             } else if let cachedData = data.cachedData as? CachedChannelData {
                 text = cachedData.about
             }
-            if let text = text, !text.isEmpty {
+            if let rawText = text, !rawText.isEmpty {
+                let text = IsogramTextNormalizer.normalize(rawText)
                 let presentationData = context.sharedContext.currentPresentationData.with { $0 }
                 let _ = (self.context.sharedContext.accountManager.sharedData(keys: [ApplicationSpecificSharedDataKeys.translationSettings])
                 |> take(1)

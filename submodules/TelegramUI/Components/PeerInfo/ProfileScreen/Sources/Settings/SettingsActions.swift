@@ -36,6 +36,7 @@ enum SettingsDestination {
     case chatFolders
     case notificationsAndSounds
     case privacyAndSecurity
+    case isogram
     case passwordSetup
     case dataAndStorage
     case appearance
@@ -206,6 +207,8 @@ extension SettingsScreen {
                 let _ = context.engine.notices.dismissServerProvidedSuggestion(suggestion: ServerProvidedSuggestion.setupPassword.id).startStandalone()
             })
             self.trimPush(context.sharedContext.makeSetupTwoFactorAuthController(context: context))
+        case .isogram:
+            self.trimPush(isogramSettingsController(context: context))
         case .dataAndStorage:
             self.trimPush(dataAndStorageController(context: context))
         case .appearance:

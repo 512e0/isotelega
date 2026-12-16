@@ -18,6 +18,14 @@ import ChatMessageStickerItemNode
 import ChatMessageAnimatedStickerItemNode
 import ChatMessageBubbleItemNode
 
+private func isogramLocallyHiddenMessage(_ message: EngineRawMessage, accountPeerId: EnginePeer.Id) -> EngineRawMessage {
+    guard message.effectivelyIncoming(accountPeerId),
+          IsogramFeatureGuards.shouldHideIncomingMessages(peerId: message.id.peerId.toInt64()) else {
+        return message
+    }
+    return message.withUpdatedText("hidden locally").withUpdatedMedia([])
+}
+
 public final class ChatMessageItemImpl: ChatMessageItem, CustomStringConvertible {
     public let presentationData: ChatPresentationData
     public let context: AccountContext
@@ -105,7 +113,29 @@ public final class ChatMessageItemImpl: ChatMessageItem, CustomStringConvertible
         }
     }
     
-    public init(presentationData: ChatPresentationData, context: AccountContext, chatLocation: ChatLocation, associatedData: ChatMessageItemAssociatedData, controllerInteraction: ChatControllerInteraction, content: ChatMessageItemContent, disableDate: Bool = false, additionalContent: ChatMessageItemAdditionalContent? = nil) {
+    public init(presentationData: ChatPresentationData, context: AccountContext, chatLocation: ChatLocation, associatedData: ChatMessageItemAssociatedData, controllerInteraction: ChatControllerInteraction, content originalContent: ChatMessageItemContent, disableDate: Bool = false, additionalContent: ChatMessageItemAdditionalContent? = nil) {
+        let content: ChatMessageItemContent
+        switch originalContent {
+        case let .message(message, read, selection, attributes, location):
+            content = .message(
+                message: isogramLocallyHiddenMessage(message, accountPeerId: context.account.peerId),
+                read: read,
+                selection: selection,
+                attributes: attributes,
+                location: location
+            )
+        case let .group(messages):
+            content = .group(messages: messages.map { item in
+                return (
+                    isogramLocallyHiddenMessage(item.0, accountPeerId: context.account.peerId),
+                    item.1,
+                    item.2,
+                    item.3,
+                    item.4
+                )
+            })
+        }
+
         self.presentationData = presentationData
         self.context = context
         self.chatLocation = chatLocation

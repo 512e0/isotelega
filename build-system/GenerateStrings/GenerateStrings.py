@@ -388,6 +388,14 @@ static NSArray<_FormattedStringRange *> * _Nonnull extractArgumentRanges(NSStrin
     return result;
 }
 
+static NSString * _Nonnull isogramNormalizeString(NSString *string) {
+    id setting = [[NSUserDefaults standardUserDefaults] objectForKey:@"isogram.lowercaseEnabled"];
+    if (setting != nil && ![setting boolValue]) {
+        return string;
+    }
+    return [string lowercaseStringWithLocale:[NSLocale currentLocale]];
+}
+
 static _FormattedString * _Nonnull formatWithArgumentRanges(
     NSString * _Nonnull string,
     NSArray<_FormattedStringRange *> * _Nonnull ranges,
@@ -399,8 +407,8 @@ static _FormattedString * _Nonnull formatWithArgumentRanges(
     
     for (_FormattedStringRange *range in ranges) {
         if (currentLocation < range.range.location) {
-            [result appendString:[[string substringWithRange:
-                NSMakeRange(currentLocation, range.range.location - currentLocation)] lowercaseString]];
+            [result appendString:isogramNormalizeString([string substringWithRange:
+                NSMakeRange(currentLocation, range.range.location - currentLocation)])];
         }
         NSString *argument = nil;
         if (range.index >= 0 && range.index < arguments.count) {
@@ -408,6 +416,7 @@ static _FormattedString * _Nonnull formatWithArgumentRanges(
         } else {
             argument = @"?";
         }
+        argument = isogramNormalizeString(argument);
         [resultingRanges addObject:[[_FormattedStringRange alloc] initWithIndex:range.index
             range:NSMakeRange(result.length, argument.length)]];
         [result appendString:argument];
@@ -415,7 +424,7 @@ static _FormattedString * _Nonnull formatWithArgumentRanges(
     }
     
     if (currentLocation != string.length) {
-        [result appendString:[[string substringWithRange:NSMakeRange(currentLocation, string.length - currentLocation)] lowercaseString]];
+        [result appendString:isogramNormalizeString([string substringWithRange:NSMakeRange(currentLocation, string.length - currentLocation)])];
     }
     
     return [[_FormattedString alloc] initWithString:result ranges:resultingRanges];
@@ -484,7 +493,7 @@ static NSString * _Nonnull getSingle(_PresentationStrings * _Nullable strings, N
             *isFound = true;
         }
     }
-    return [result lowercaseString];
+    return isogramNormalizeString(result);
 }
 
 static NSString * _Nonnull getSingleIndirect(_PresentationStrings * _Nonnull strings, uint32_t keyId) {

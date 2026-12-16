@@ -6,61 +6,64 @@ import TelegramUIPreferences
 
 public extension EnginePeer {
     var compactDisplayTitle: String {
+        let title: String
         switch self {
         case let .user(user):
             if let firstName = user.firstName, !firstName.isEmpty {
-                return firstName
+                title = firstName
             } else if let lastName = user.lastName, !lastName.isEmpty {
-                return lastName
+                title = lastName
             } else if let _ = user.phone {
-                return "" //formatPhoneNumber("+\(phone)")
+                title = "" //formatPhoneNumber("+\(phone)")
             } else {
-                return "Deleted Account"
+                title = "Deleted Account"
             }
         case let .legacyGroup(group):
-            return group.title
+            title = group.title
         case let .channel(channel):
-            return channel.title
+            title = channel.title
         case let .community(community):
-            return community.title
+            title = community.title
         case .secretChat:
-            return ""
+            title = ""
         }
+        return IsogramTextNormalizer.normalize(title)
     }
 
     func displayTitle(strings: PresentationStrings, displayOrder: PresentationPersonNameOrder) -> String {
+        let title: String
         switch self {
         case let .user(user):
             if user.id.isReplies {
-                return strings.DialogList_Replies
-            }
-            if let firstName = user.firstName, !firstName.isEmpty {
+                title = strings.DialogList_Replies
+            } else if let firstName = user.firstName, !firstName.isEmpty {
                 if let lastName = user.lastName, !lastName.isEmpty {
                     switch displayOrder {
                     case .firstLast:
-                        return "\(firstName) \(lastName)"
+                        title = "\(firstName) \(lastName)"
                     case .lastFirst:
-                        return "\(lastName) \(firstName)"
+                        title = "\(lastName) \(firstName)"
                     }
                 } else {
-                    return firstName
+                    title = firstName
                 }
             } else if let lastName = user.lastName, !lastName.isEmpty {
-                return lastName
+                title = lastName
             } else if let _ = user.phone {
-                return "" //formatPhoneNumber("+\(phone)")
+                title = "" //formatPhoneNumber("+\(phone)")
             } else {
-                return strings.User_DeletedAccount
+                title = strings.User_DeletedAccount
             }
         case let .legacyGroup(group):
-            return group.title
+            title = group.title
         case let .channel(channel):
-            return channel.title
+            title = channel.title
         case let .community(community):
-            return community.title
+            title = community.title
         case .secretChat:
-            return ""
+            title = ""
         }
+        return IsogramTextNormalizer.normalize(title)
     }
 }
 

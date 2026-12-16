@@ -8,7 +8,7 @@ public func autoremoveExpiryTimestamp(countdownBeginTime: Int32, timeout: Int32)
     return overflow ? Int32.max : sum
 }
 
-public class AutoremoveTimeoutMessageAttribute: MessageAttribute {
+public class AutoremoveTimeoutMessageAttribute: IsogramNonRetainableMessageAttribute {
     public let timeout: Int32
     public let countdownBeginTime: Int32?
     
@@ -48,7 +48,7 @@ public class AutoremoveTimeoutMessageAttribute: MessageAttribute {
     }
 }
 
-public class AutoclearTimeoutMessageAttribute: MessageAttribute {
+public class AutoclearTimeoutMessageAttribute: IsogramNonRetainableMessageAttribute {
     public let timeout: Int32
     public let countdownBeginTime: Int32?
     

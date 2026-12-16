@@ -114,7 +114,7 @@ public func messageTimestampStatusAuthorTitle(context: AccountContext, message: 
             }
         }
     }
-    return authorTitle
+    return authorTitle.map { IsogramTextNormalizer.normalize($0) }
 }
 
 public func stringForMessageTimestampStatus(
@@ -135,6 +135,7 @@ public func stringForMessageTimestampStatus(
             return strings.Message_RecommendedLabel
         }
     }
+    let isDeleted = message.attributes.contains(where: { $0 is IsogramDeletedMessageAttribute })
     
     var format = format
     var timestamp: Int32
@@ -163,9 +164,12 @@ public func stringForMessageTimestampStatus(
         timestamp = orignalDate
     }
     
-    var dateText = stringForMessageTimestamp(timestamp: timestamp, dateTimeFormat: dateTimeFormat)
+    var dateText = isogramMessageTimestamp(timestamp: timestamp, dateTimeFormat: dateTimeFormat)
     if timestamp == scheduleWhenOnlineTimestamp {
         dateText = "         "
+    }
+    if isDeleted {
+        dateText = "\(IsogramTextNormalizer.normalize("deleted")) · \(dateText)"
     }
     
     if let repeatPeriod = message.scheduleRepeatPeriod {
@@ -227,15 +231,15 @@ public func stringForMessageTimestampStatus(
         }
         if isFullEditedDate {
             if dayText.isEmpty {
-                dateText = strings.Message_EditTodayFullDateFormat(stringForMessageTimestamp(timestamp: timestamp, dateTimeFormat: dateTimeFormat)).string
+                dateText = strings.Message_EditTodayFullDateFormat(isogramMessageTimestamp(timestamp: timestamp, dateTimeFormat: dateTimeFormat)).string
             } else {
-                dateText = strings.Message_EditFullDateFormat(dayText, stringForMessageTimestamp(timestamp: timestamp, dateTimeFormat: dateTimeFormat)).string
+                dateText = strings.Message_EditFullDateFormat(dayText, isogramMessageTimestamp(timestamp: timestamp, dateTimeFormat: dateTimeFormat)).string
             }
         } else {
-            dateText = strings.Message_FullDateFormat(dayText, stringForMessageTimestamp(timestamp: timestamp, dateTimeFormat: dateTimeFormat)).string
+            dateText = strings.Message_FullDateFormat(dayText, isogramMessageTimestamp(timestamp: timestamp, dateTimeFormat: dateTimeFormat)).string
         }
     } else if let forwardInfo = message.forwardInfo, forwardInfo.flags.contains(.isImported) {
-        dateText = strings.Message_ImportedDateFormat(dateStringForDay(strings: strings, dateTimeFormat: dateTimeFormat, timestamp: forwardInfo.date), stringForMessageTimestamp(timestamp: forwardInfo.date, dateTimeFormat: dateTimeFormat), dateText).string
+        dateText = strings.Message_ImportedDateFormat(dateStringForDay(strings: strings, dateTimeFormat: dateTimeFormat, timestamp: forwardInfo.date), isogramMessageTimestamp(timestamp: forwardInfo.date, dateTimeFormat: dateTimeFormat), dateText).string
     }
     
     var authorTitle = messageTimestampStatusAuthorTitle(context: context, message: message, strings: strings, nameDisplayOrder: nameDisplayOrder)
@@ -258,5 +262,10 @@ public func stringForMessageTimestampStatus(
         }
     }
     
-    return dateText
+    return IsogramTextNormalizer.normalize(dateText)
+}
+
+private func isogramMessageTimestamp(timestamp: Int32, dateTimeFormat: PresentationDateTimeFormat) -> String {
+    let settings = IsogramSettingsStore.shared.settings
+    return IsogramMessageTimestampFormatter.string(for: timestamp, settings: settings) ?? stringForMessageTimestamp(timestamp: timestamp, dateTimeFormat: dateTimeFormat)
 }

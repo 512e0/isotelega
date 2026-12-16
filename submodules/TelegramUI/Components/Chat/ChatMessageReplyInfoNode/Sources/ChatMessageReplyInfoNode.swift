@@ -5,6 +5,7 @@ import Display
 import TelegramCore
 import SwiftSignalKit
 import TelegramPresentationData
+import TelegramUIPreferences
 import AccountContext
 import LocalizedPeerData
 import PhotoResources
@@ -480,7 +481,8 @@ public class ChatMessageReplyInfoNode: ASDisplayNode {
                 todoItemCompleted = todo.completions.contains(where: { $0.id == todoItemId })
             } else if isMessageSkeleton, let quote = arguments.quote?.quote, !quote.text.isEmpty {
                 // The same entities the landed quote applies: a spoiler stays hidden under dust meanwhile.
-                let entities = quote.entities.filter { entity in
+                let normalizedQuote = IsogramTextNormalizer.normalize(quote.text, entities: quote.entities)
+                let entities = (normalizedQuote.entities ?? []).filter { entity in
                     if case .Strikethrough = entity.type {
                         return true
                     } else if case .Spoiler = entity.type {
@@ -492,9 +494,9 @@ public class ChatMessageReplyInfoNode: ASDisplayNode {
                     }
                 }
                 if entities.count > 0 {
-                    messageText = stringWithAppliedEntities(quote.text, entities: entities, baseColor: textColor, linkColor: textColor, baseFont: textFont, linkFont: textFont, boldFont: textFont, italicFont: textFont, boldItalicFont: textFont, fixedFont: textFont, blockQuoteFont: textFont, underlineLinks: false, message: nil)
+                    messageText = stringWithAppliedEntities(normalizedQuote.text, entities: entities, baseColor: textColor, linkColor: textColor, baseFont: textFont, linkFont: textFont, boldFont: textFont, italicFont: textFont, boldItalicFont: textFont, fixedFont: textFont, blockQuoteFont: textFont, underlineLinks: false, message: nil)
                 } else {
-                    messageText = NSAttributedString(string: quote.text, font: textFont, textColor: textColor)
+                    messageText = NSAttributedString(string: normalizedQuote.text, font: textFont, textColor: textColor)
                 }
             } else if let message = arguments.message, isText || arguments.quote.flatMap({ $0.quote.richText != nil && !$0.quote.text.isEmpty }) == true {
                 // A rich target reports `isText == false` (`descriptionStringForMessage` previews its
@@ -520,6 +522,10 @@ public class ChatMessageReplyInfoNode: ASDisplayNode {
                         }
                     }
                 }
+
+                let normalizedMessage = IsogramTextNormalizer.normalize(text, entities: messageEntities)
+                text = normalizedMessage.text
+                messageEntities = normalizedMessage.entities ?? []
                     
                 let entities = messageEntities.filter { entity in
                     if case .Strikethrough = entity.type {
@@ -538,7 +544,8 @@ public class ChatMessageReplyInfoNode: ASDisplayNode {
                     messageText = NSAttributedString(string: text, font: textFont, textColor: textColor)
                 }
             } else if isText, let replyForward = arguments.replyForward, let quote = replyForward.quote {
-                let entities = quote.entities.filter { entity in
+                let normalizedQuote = IsogramTextNormalizer.normalize(quote.text, entities: quote.entities)
+                let entities = (normalizedQuote.entities ?? []).filter { entity in
                     if case .Strikethrough = entity.type {
                         return true
                     } else if case .Spoiler = entity.type {
@@ -550,12 +557,12 @@ public class ChatMessageReplyInfoNode: ASDisplayNode {
                     }
                 }
                 if entities.count > 0 {
-                    messageText = stringWithAppliedEntities(quote.text, entities: entities, baseColor: textColor, linkColor: textColor, baseFont: textFont, linkFont: textFont, boldFont: textFont, italicFont: textFont, boldItalicFont: textFont, fixedFont: textFont, blockQuoteFont: textFont, underlineLinks: false, message: nil)
+                    messageText = stringWithAppliedEntities(normalizedQuote.text, entities: entities, baseColor: textColor, linkColor: textColor, baseFont: textFont, linkFont: textFont, boldFont: textFont, italicFont: textFont, boldItalicFont: textFont, fixedFont: textFont, blockQuoteFont: textFont, underlineLinks: false, message: nil)
                 } else {
-                    messageText = NSAttributedString(string: quote.text, font: textFont, textColor: textColor)
+                    messageText = NSAttributedString(string: normalizedQuote.text, font: textFont, textColor: textColor)
                 }
             } else {
-                let mutableTextString = styleInstantPagePreview(foldLineBreaks(textString), font: textFont, italicFont: Font.italic(textFont.pointSize), textColor: textColor)
+                let mutableTextString = styleInstantPagePreview(IsogramTextNormalizer.normalize(foldLineBreaks(textString)), font: textFont, italicFont: Font.italic(textFont.pointSize), textColor: textColor)
                 messageText = renderInstantPagePreviewIcons(mutableTextString, font: textFont, textColor: textColor)
                 
                 if let _ = arguments.message?.media.first(where: { $0 is TelegramMediaPoll }) as? TelegramMediaPoll {

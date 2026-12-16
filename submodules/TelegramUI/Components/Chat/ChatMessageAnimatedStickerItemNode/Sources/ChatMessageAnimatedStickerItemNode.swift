@@ -121,6 +121,7 @@ public class ChatMessageAnimatedStickerItemNode: ChatMessageItemView {
     private var animationSize: CGSize?
     private var didSetUpAnimationNode = false
     private var isPlaying = false
+    private var isogramStickerRejected = false
     
     private let textNode: TextNodeWithEntities
     
@@ -500,6 +501,11 @@ public class ChatMessageAnimatedStickerItemNode: ChatMessageItemView {
             if let telegramFile = media as? TelegramMediaFile {
                 if self.telegramFile?.id != telegramFile.id {
                     self.telegramFile = telegramFile
+                    guard IsogramFeatureGuards.allowsAnimatedMedia(file: telegramFile) else {
+                        self.isogramStickerRejected = true
+                        break
+                    }
+                    self.isogramStickerRejected = false
                     let dimensions = telegramFile.dimensions ?? PixelDimensions(width: 512, height: 512)
                     self.imageNode.setSignal(chatMessageAnimatedSticker(postbox: item.context.account.postbox, userLocation: .peer(item.message.id.peerId), file: telegramFile, small: false, size: dimensions.cgSize.aspectFitted(CGSize(width: 384.0, height: 384.0)), thumbnail: false, synchronousLoad: synchronousLoad), attemptSynchronously: synchronousLoad)
                     self.updateVisibility()
@@ -560,6 +566,11 @@ public class ChatMessageAnimatedStickerItemNode: ChatMessageItemView {
             }
             if emojiFile == nil {
                 emojiFile = item.associatedData.animatedEmojiStickers[emoji.strippedEmoji]?.first?.file._parse()
+            }
+            self.isogramStickerRejected = false
+            if let candidate = emojiFile, !IsogramFeatureGuards.allowsAnimatedMedia(file: candidate) {
+                self.isogramStickerRejected = true
+                emojiFile = nil
             }
             
             if item.message.text.count == 1, (item.message.textEntitiesAttribute?.entities ?? []).isEmpty && emojiFile != nil {
@@ -632,6 +643,15 @@ public class ChatMessageAnimatedStickerItemNode: ChatMessageItemView {
     private func updateVisibility() {
         guard let item = self.item else {
             return
+        }
+        if self.isogramStickerRejected {
+            self.animationNode?.isHidden = true
+            self.placeholderNode.isHidden = false
+            self.placeholderNode.alpha = 1.0
+            self.imageNode.alpha = 1.0
+            return
+        } else {
+            self.animationNode?.isHidden = false
         }
         
         var file: TelegramMediaFile?

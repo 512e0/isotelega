@@ -1262,7 +1262,7 @@ final class PeerInfoHeaderNode: ASDisplayNode {
         let titleStringText: String
         let smallTitleAttributes: MultiScaleTextState.Attributes
         let titleAttributes: MultiScaleTextState.Attributes
-        let subtitleStringText: String
+        var subtitleStringText: String
         var subtitleAttributedText: NSAttributedString?
         let smallSubtitleAttributes: MultiScaleTextState.Attributes
         let subtitleAttributes: MultiScaleTextState.Attributes
@@ -1309,7 +1309,7 @@ final class PeerInfoHeaderNode: ASDisplayNode {
                 }
             }
 
-            titleStringText = title
+            titleStringText = IsogramTextNormalizer.normalize(title)
             titleAttributes = MultiScaleTextState.Attributes(font: Font.medium(28.0), color: .white)
             smallTitleAttributes = MultiScaleTextState.Attributes(font: Font.medium(28.0), color: .white, shadowColor: titleShadowColor)
             
@@ -1319,7 +1319,7 @@ final class PeerInfoHeaderNode: ASDisplayNode {
                 if let mainUsername = user.addressName, !mainUsername.isEmpty {
                     subtitle = "\(subtitle) • @\(mainUsername)"
                 }
-                subtitleStringText = subtitle
+                subtitleStringText = IsogramTextNormalizer.normalize(subtitle)
                 subtitleAttributes = MultiScaleTextState.Attributes(font: Font.regular(17.0), color: .white)
                 smallSubtitleAttributes = MultiScaleTextState.Attributes(font: Font.regular(16.0), color: .white, shadowColor: titleShadowColor)
                 
@@ -1435,6 +1435,8 @@ final class PeerInfoHeaderNode: ASDisplayNode {
             
             usernameString = ("", MultiScaleTextState.Attributes(font: Font.regular(16.0), color: .white))
         }
+
+        subtitleStringText = IsogramTextNormalizer.normalize(subtitleStringText)
         
         let textSideInset: CGFloat = 36.0
         let expandedAvatarHeight: CGFloat = expandedAvatarListSize.height
@@ -1684,7 +1686,7 @@ final class PeerInfoHeaderNode: ASDisplayNode {
         if panelSubtitleString == nil, let subtitleAttributedText {
             panelSubtitleNodeLayout = self.panelSubtitleNode.updateLayout(attributedText: subtitleAttributedText, accessibilityText: subtitleStringText, states: panelSubtitleStates, mainState: subtitleMainState)
         } else {
-            panelSubtitleNodeLayout = self.panelSubtitleNode.updateLayout(text: panelSubtitleString?.text ?? subtitleStringText, states: panelSubtitleStates, mainState: subtitleMainState)
+            panelSubtitleNodeLayout = self.panelSubtitleNode.updateLayout(text: IsogramTextNormalizer.normalize(panelSubtitleString?.text ?? subtitleStringText), states: panelSubtitleStates, mainState: subtitleMainState)
         }
         
         let usernameNodeLayout = self.usernameNode.updateLayout(text: usernameString.text, states: [
