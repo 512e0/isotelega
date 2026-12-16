@@ -83,9 +83,9 @@ public final class IsogramMessageVault {
         self.queue.setSpecific(key: self.queueKey, value: ())
     }
 
-    public func recordEdit(previous: Message, updated: Message) {
+    public func recordEdit(previous: Message, updatedText: String) {
         guard Self.isMessageEligibleForHistory(previous),
-              previous.text != updated.text,
+              previous.text != updatedText,
               self.isEnabled(key: "isogram.saveEditedMessages") else {
             return
         }
@@ -102,7 +102,7 @@ public final class IsogramMessageVault {
             if record.editHistory.count > 100 {
                 record.editHistory.removeFirst(record.editHistory.count - 100)
             }
-            record.text = String(updated.text.prefix(32_768))
+            record.text = String(updatedText.prefix(32_768))
             record.isEdited = true
             record.updatedAt = Date()
             storage.records[record.id] = record

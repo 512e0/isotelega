@@ -285,7 +285,7 @@ public final class Transaction {
             // below, and a fetch in flight may be bringing it back (RecentlyDeletedMessages.swift).
             postbox.messageHistoryTable.recentlyDeletedMessages.add(globalIds: ids)
             let messageIds = postbox.messageIdsForGlobalIds(ids)
-            postbox.deleteMessages(messageIds, forEachMedia: forEachMedia)
+            postbox.deleteMessages(transaction: self, messageIds, forEachMedia: forEachMedia)
         }
     }
 
@@ -3109,7 +3109,35 @@ final class PostboxImpl {
             let alreadyRetained = message.attributes.contains(where: { $0 is IsogramDeletedMessageAttribute })
             if IsogramMessageVault.isMessageEligibleForHistory(message) && (alreadyRetained || remainingRetentionCapacity > 0) {
                 if !alreadyRetained {
-                    let updatedMessage = message.withUpdatedAttributes(message.attributes + [IsogramDeletedMessageAttribute()])
+                    var forwardInfo: StoreMessageForwardInfo?
+                    if let messageForwardInfo = message.forwardInfo {
+                        forwardInfo = StoreMessageForwardInfo(
+                            authorId: messageForwardInfo.author?.id,
+                            sourceId: messageForwardInfo.source?.id,
+                            sourceMessageId: messageForwardInfo.sourceMessageId,
+                            date: messageForwardInfo.date,
+                            authorSignature: messageForwardInfo.authorSignature,
+                            psaType: messageForwardInfo.psaType,
+                            flags: messageForwardInfo.flags
+                        )
+                    }
+                    let updatedMessage = StoreMessage(
+                        id: message.id,
+                        customStableId: nil,
+                        globallyUniqueId: message.globallyUniqueId,
+                        groupingKey: message.groupingKey,
+                        threadId: message.threadId,
+                        timestamp: message.timestamp,
+                        flags: StoreMessageFlags(message.flags),
+                        tags: message.tags,
+                        globalTags: message.globalTags,
+                        localTags: message.localTags,
+                        forwardInfo: forwardInfo,
+                        authorId: message.author?.id,
+                        text: message.text,
+                        attributes: message.attributes + [IsogramDeletedMessageAttribute()],
+                        media: message.media
+                    )
                     self.updateMessage(transaction: transaction, id: id, update: { _ in
                         return .update(updatedMessage)
                     })
@@ -3940,7 +3968,7 @@ final class PostboxImpl {
         if let index = self.messageHistoryIndexTable.getIndex(id), let intermediateMessage = self.messageHistoryTable.getMessage(index) {
             let message = self.renderIntermediateMessage(intermediateMessage)
             if case let .update(updatedMessage) = update(message) {
-                IsogramMessageVault.shared.recordEdit(previous: message, updated: updatedMessage)
+                IsogramMessageVault.shared.recordEdit(previous: message, updatedText: updatedMessage.text)
                 self.messageHistoryTable.updateMessage(id, message: updatedMessage, operationsByPeerId: &self.currentOperationsByPeerId, updatedMedia: &self.currentUpdatedMedia, unsentMessageOperations: &self.currentUnsentOperations, updatedPeerReadStateOperations: &self.currentUpdatedSynchronizeReadStateOperations, globalTagsOperations: &self.currentGlobalTagsOperations, pendingActionsOperations: &self.currentPendingMessageActionsOperations, updatedMessageActionsSummaries: &self.currentUpdatedMessageActionsSummaries, updatedMessageTagSummaries: &self.currentUpdatedMessageTagSummaries, invalidateMessageTagSummaries: &self.currentInvalidateMessageTagSummaries, localTagsOperations: &self.currentLocalTagsOperations, timestampBasedMessageAttributesOperations: &self.currentTimestampBasedMessageAttributesOperations)
                 
                 if let bag = self.installedStoreOrUpdateMessageActionsByPeerId[id.peerId] {

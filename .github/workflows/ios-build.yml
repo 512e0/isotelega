@@ -9,6 +9,7 @@ on:
       - 'GenerateStrings.py'
       - 'Telegram/**'
       - 'build-system/**'
+      - 'submodules/**'
       - 'versions.json'
       - 'MODULE.bazel*'
   workflow_dispatch:
