@@ -14,6 +14,7 @@ swift_library(
     deps = [
         "//submodules/AsyncDisplayKit",
         "//submodules/Display",
+        "//submodules/Postbox",
         "//submodules/TelegramCore",
         "//submodules/TelegramUIPreferences",
         "//submodules/TextFormat",
