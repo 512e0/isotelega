@@ -49,6 +49,10 @@ public enum IsogramFeatureGuards {
         return IsogramMessageVault.shared.isLocallyHidden(peerId: peerId)
     }
 
+    public static func isDeletedMessage(attributes: [EngineMessage.Attribute]) -> Bool {
+        return attributes.contains(where: { $0 is IsogramDeletedMessageAttribute })
+    }
+
     public static func shouldProtectAnimatedMedia() -> Bool {
         return self.isEnabled("isogram.protectAnimatedMedia", default: true)
     }
@@ -95,7 +99,7 @@ public enum IsogramFeatureGuards {
             }
     }
 
-    public static func messageHistoryItem(messageId: MessageId) -> IsogramMessageHistoryItem? {
+    public static func messageHistoryItem(messageId: EngineMessage.Id) -> IsogramMessageHistoryItem? {
         guard let record = IsogramMessageVault.shared.records(peerId: messageId.peerId.toInt64()).first(where: {
             $0.namespace == messageId.namespace && $0.messageId == messageId.id
         }) else {

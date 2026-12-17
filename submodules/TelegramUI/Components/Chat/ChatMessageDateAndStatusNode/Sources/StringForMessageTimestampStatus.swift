@@ -1,5 +1,4 @@
 import Foundation
-import Postbox
 import TelegramCore
 import TelegramPresentationData
 import TelegramUIPreferences
@@ -136,7 +135,7 @@ public func stringForMessageTimestampStatus(
             return strings.Message_RecommendedLabel
         }
     }
-    let isDeleted = message.attributes.contains(where: { $0 is IsogramDeletedMessageAttribute })
+    let isDeleted = IsogramFeatureGuards.isDeletedMessage(attributes: message.attributes)
     
     var format = format
     var timestamp: Int32

@@ -2,7 +2,6 @@ import Foundation
 import UIKit
 import AsyncDisplayKit
 import Display
-import Postbox
 import TelegramCore
 import TelegramUIPreferences
 import TextFormat
@@ -461,7 +460,7 @@ public class ChatMessageTextBubbleContentNode: ChatMessageBubbleContentNode {
                     rawText = "hidden locally"
                     messageEntities = nil
                 }
-                if item.message.attributes.contains(where: { $0 is IsogramDeletedMessageAttribute }) {
+                if IsogramFeatureGuards.isDeletedMessage(attributes: item.message.attributes) {
                     rawText = rawText.isEmpty ? "deleted" : "\(rawText)\n[deleted]"
                 }
                 
