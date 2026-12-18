@@ -562,7 +562,9 @@ public class ChatMessageReplyInfoNode: ASDisplayNode {
                     messageText = NSAttributedString(string: normalizedQuote.text, font: textFont, textColor: textColor)
                 }
             } else {
-                let mutableTextString = styleInstantPagePreview(IsogramTextNormalizer.normalize(foldLineBreaks(textString)), font: textFont, italicFont: Font.italic(textFont.pointSize), textColor: textColor)
+                let normalizedText = IsogramTextNormalizer.normalize(foldLineBreaks(textString))
+                let previewText = NSAttributedString(string: normalizedText, font: textFont, textColor: textColor)
+                let mutableTextString = styleInstantPagePreview(previewText, font: textFont, italicFont: Font.italic(textFont.pointSize), textColor: textColor)
                 messageText = renderInstantPagePreviewIcons(mutableTextString, font: textFont, textColor: textColor)
                 
                 if let _ = arguments.message?.media.first(where: { $0 is TelegramMediaPoll }) as? TelegramMediaPoll {
