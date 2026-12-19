@@ -562,7 +562,7 @@ public class ChatMessageReplyInfoNode: ASDisplayNode {
                     messageText = NSAttributedString(string: normalizedQuote.text, font: textFont, textColor: textColor)
                 }
             } else {
-                let normalizedText = IsogramTextNormalizer.normalize(foldLineBreaks(textString))
+                let normalizedText = IsogramTextNormalizer.normalize(foldLineBreaks(textString).string)
                 let previewText = NSAttributedString(string: normalizedText, font: textFont, textColor: textColor)
                 let mutableTextString = styleInstantPagePreview(previewText, font: textFont, italicFont: Font.italic(textFont.pointSize), textColor: textColor)
                 messageText = renderInstantPagePreviewIcons(mutableTextString, font: textFont, textColor: textColor)
