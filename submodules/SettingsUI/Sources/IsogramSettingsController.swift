@@ -9,6 +9,7 @@ import TelegramUIPreferences
 import ItemListUI
 import AccountContext
 import AccountUtils
+import PresentationDataUtils
 
 private enum IsogramSettingToggle: Int32 {
     case lowercase
